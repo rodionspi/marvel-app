@@ -1,53 +1,624 @@
-# SuperHero App
+<div align="center">
 
-React app with character cards, search, random character selection, and single character pages powered by the open [akabab superhero API](https://akabab.github.io/superhero-api/).
+# 🦸‍♂️ SuperHero Information Portal 🦸‍♀️
 
-## Setup
+### _563 heroes and villains. One React app. Zero API keys._
 
-Install dependencies:
+A single-page React application for browsing comic-book characters — powered by the open
+[akabab superhero API](https://akabab.github.io/superhero-api/), wrapped in a caching
+Express/serverless layer so the front end never talks to a third party directly.
+
+<br/>
+
+[![React](https://img.shields.io/badge/React-18.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![React Router](https://img.shields.io/badge/React_Router-6.14-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)](https://reactrouter.com/)
+[![Express](https://img.shields.io/badge/Express-4.22-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![Sass](https://img.shields.io/badge/Sass-SCSS-CC6699?style=for-the-badge&logo=sass&logoColor=white)](https://sass-lang.com/)
+[![Formik](https://img.shields.io/badge/Formik_+_Yup-2.4-2563EB?style=for-the-badge)](https://formik.org/)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
+
+<br/>
+
+<img src="docs/screenshots/home.png" alt="SuperHero Information Portal — main page" width="100%"/>
+
+<br/><br/>
+
+**🌍 Language / Sprache** &nbsp;·&nbsp; [🇬🇧 **English**](#-english) &nbsp;·&nbsp; [🇩🇪 **Deutsch**](#-deutsch)
+
+</div>
+
+---
+
+<a id="-english"></a>
+
+# 🇬🇧 English
+
+## ✨ Features
+
+| | Feature | What it does |
+|:---:|:---|:---|
+| 🎲 | **Random hero of the day** | Picks a random character on load; hit **TRY IT** to reroll |
+| 🧱 | **Infinite character grid** | Loads 9 heroes at a time with a **LOAD MORE** button and de-duplicated pages |
+| 🔍 | **Search by name** | Case-insensitive partial match, validated with Formik + Yup |
+| 📇 | **Character detail page** | Biography, appearance, work and full power stats at `/characters/:id` |
+| ⌨️ | **Keyboard accessible** | Cards are focusable and respond to <kbd>Enter</kbd> / <kbd>Space</kbd> |
+| 💀 | **Skeletons & spinners** | Pulsing placeholders while data is in flight, never a blank box |
+| 🛡️ | **Error boundaries** | Each panel fails independently — one broken widget can't take down the page |
+| ⚡ | **Code splitting** | Routes are lazy-loaded through `React.lazy` + `<Suspense>` |
+| 🔎 | **SEO-ready** | Per-route `<title>` and meta description via `react-helmet-async` |
+| 🗄️ | **Server-side caching** | The full hero list is fetched once and cached in memory for 24 h |
+
+---
+
+## 🖼️ Screenshots
+
+<div align="center">
+
+### 🏠 Main page — random hero, character grid and search
+
+<img src="docs/screenshots/home.png" alt="Main page" width="90%"/>
+
+<br/><br/>
+
+### 🦇 Character detail page
+
+<img src="docs/screenshots/single-character.png" alt="Single character page" width="90%"/>
+
+<br/><br/>
+
+<table>
+<tr>
+<td width="45%" valign="top" align="center">
+
+### 🧱 Grid & pagination
+
+<img src="docs/screenshots/character-grid.png" alt="Character grid with Load more" width="100%"/>
+
+</td>
+<td width="55%" valign="top" align="center">
+
+### 🔍 Search
+
+<img src="docs/screenshots/search.png" alt="Character search" width="100%"/>
+
+<br/><br/>
+
+### 🤖 404 page
+
+<img src="docs/screenshots/not-found.png" alt="404 page" width="100%"/>
+
+</td>
+</tr>
+</table>
+
+</div>
+
+---
+
+## 🚀 Quick Start
+
+> **No API key. No `.env` file. No registration.** Clone it and run it.
 
 ```bash
-npm install
+git clone https://github.com/rodionspi/marvel-app.git
 ```
 
-No API token is required. The Express server loads `https://akabab.github.io/superhero-api/api/all.json`, caches the full hero list in memory, and serves local `/api/superhero/:id` and `/api/superhero/search/:name` endpoints for the React app.
-
-## Available Scripts
-
-Run the full development stack:
+```bash
+cd marvel-app && npm install
+```
 
 ```bash
 npm run dev
 ```
 
-This starts the React app and the Express hero API server on port `5001`.
+That's it. 🎉 `npm run dev` starts **both** processes at once:
 
-Run only the React development server:
+| Process | URL | Role |
+|:---|:---|:---|
+| 🎨 React dev server | http://localhost:3001 | The UI (hot reload) |
+| 🛠️ Express hero API | http://localhost:5001 | Fetches, caches and serves hero data |
 
-```bash
-npm start
+The `proxy` field in `package.json` forwards every `/api/*` call from the dev server to
+Express, so the browser only ever sees one origin.
+
+---
+
+## 🧩 Tech Stack
+
+<div align="center">
+
+| Layer | Technology |
+|:---|:---|
+| **UI** | React 18 · React Router 6 · React Transition Group |
+| **Forms** | Formik · Yup |
+| **Styling** | Sass (SCSS modules per component) |
+| **Meta / SEO** | react-helmet-async |
+| **Types** | PropTypes |
+| **Backend (local)** | Express 4 · dotenv |
+| **Backend (prod)** | Vercel serverless functions |
+| **Tooling** | Create React App 5 · concurrently · cross-env |
+| **Testing** | Jest · React Testing Library |
+| **Data** | [akabab/superhero-api](https://github.com/akabab/superhero-api) + jsDelivr CDN images |
+
+</div>
+
+---
+
+## 🏗️ How It Works
+
+```mermaid
+flowchart LR
+    A["🌐 Browser<br/>React SPA"] -->|"/api/superhero/*"| B["🛠️ Express server.js<br/>(local)"]
+    A -->|"/api/superhero/*"| C["☁️ Vercel functions<br/>api/superhero/*"]
+    B --> D["📦 lib/heroes.js<br/>in-memory cache · 24 h TTL"]
+    C --> D
+    D -->|"once per TTL"| E["🦸 akabab superhero-api<br/>all.json"]
+    A -->|"images"| F["🖼️ jsDelivr CDN"]
 ```
 
-Run only the hero API server:
+Both runtimes share the exact same data module, [`lib/heroes.js`](lib/heroes.js):
 
-```bash
-npm run server
+1. 🚚 On first request it downloads `all.json` once (**~900 KB, 563 heroes**).
+2. 🗃️ It builds an `id → hero` `Map` and keeps it in memory for **24 hours**
+   (override with `HERO_CACHE_TTL_MS`).
+3. 🔁 Concurrent requests share a single in-flight promise — no thundering herd.
+4. 🩹 If a refresh fails but stale data exists, the stale data is served instead of an error.
+
+---
+
+## 🔌 API Reference
+
+All endpoints are served under `/api/superhero`.
+
+| Method | Endpoint | Description |
+|:---|:---|:---|
+| `GET` | `/api/superhero/page/:offset` | 9 heroes starting at `:offset`, plus `nextOffset` and `ended` |
+| `GET` | `/api/superhero/id/:id.json` | A single hero by ID |
+| `GET` | `/api/superhero/:id` | A single hero by ID (short form) |
+| `GET` | `/api/superhero/search/:name` | Case-insensitive **partial** name match |
+
+<details>
+<summary>📄 <strong>Example — <code>GET /api/superhero/page/1</code></strong></summary>
+
+```jsonc
+{
+  "characters": [
+    {
+      "id": 1,
+      "name": "A-Bomb",
+      "slug": "1-a-bomb",
+      "powerstats": { "intelligence": 38, "strength": 100, "speed": 17, "durability": 80, "power": 24, "combat": 64 },
+      "appearance": { "gender": "Male", "race": "Human", "height": ["6'8", "203 cm"] },
+      "biography": { "fullName": "Richard Milhouse Jones", "publisher": "Marvel Comics" },
+      "images": { "xs": "…", "sm": "…", "md": "…", "lg": "…" }
+    }
+    // … 8 more
+  ],
+  "nextOffset": 10,
+  "ended": false
+}
 ```
 
-Build for production:
+</details>
 
-```bash
-npm run build
+<details>
+<summary>🔍 <strong>Example — <code>GET /api/superhero/search/hulk</code></strong></summary>
+
+```jsonc
+{
+  "response": "success",
+  "results": [ /* Hulk, Red Hulk, She-Hulk, … */ ]
+}
 ```
 
-Run tests:
+Not found returns `{ "response": "error", "error": "character with given name not found", "results": [] }`.
 
-```bash
-npm test
+</details>
+
+---
+
+## 🗂️ Project Structure
+
+```
+marvel-app/
+├── 📁 api/                          # Vercel serverless functions
+│   └── superhero/
+│       ├── [id].js                  # /api/superhero/:id
+│       ├── id/[id].js               # /api/superhero/id/:id.json
+│       ├── page/[offset].js         # /api/superhero/page/:offset
+│       └── search/[name].js         # /api/superhero/search/:name
+├── 📁 lib/
+│   └── heroes.js                    # 🧠 shared cache + lookup logic
+├── 📁 src/
+│   ├── components/
+│   │   ├── app/                     # router + layout shell
+│   │   ├── appHeader/  appBanner/   # header and Avengers banner
+│   │   ├── randomChar/              # 🎲 random hero widget
+│   │   ├── charList/                # 🧱 grid + "load more"
+│   │   ├── charInfo/                # 📇 details side panel
+│   │   ├── charSearch/              # 🔍 Formik + Yup search form
+│   │   ├── pages/                   # MainPage · 404 · SingleCharPage
+│   │   ├── errorBoundary/           # 🛡️ per-panel error isolation
+│   │   ├── skeleton/  spinner/  errorMessage/
+│   ├── hooks/http.hook.js           # fetch wrapper: loading / error state
+│   ├── services/SuperHeroService.js # API calls + response normalisation
+│   ├── resources/                   # images + API base path
+│   └── style/                       # SCSS: variables, buttons, layout
+├── 📁 docs/screenshots/             # 📸 the images in this README
+├── server.js                        # Express server (API + static build)
+└── vercel.json                      # SPA rewrite that skips /api
 ```
 
-## API Notes
+---
 
-The akabab superhero API provides a static list of 731 characters. The local Express server caches that list and supports lookup by akabab ID plus partial, case-insensitive name search. It does not provide Marvel-style comics endpoints, so the old comics section was removed and legacy `/comics` routes now redirect to the character list.
+## 📜 Scripts
 
-Image assets are loaded directly from jsDelivr CDN URLs in each character's `images.md` field by default. No image proxy is required.
+| Command | What it does |
+|:---|:---|
+| `npm run dev` | 🚀 React (`:3001`) **and** the Express API (`:5001`) together |
+| `npm start` | 🎨 React dev server only — needs `npm run server` running alongside |
+| `npm run server` | 🛠️ Express API only on `:5001` (also serves `build/` if it exists) |
+| `npm run build` | 📦 Production bundle into `build/` |
+| `npm test` | 🧪 Jest + React Testing Library in watch mode |
+| `npm run deploy` | 🌐 Push `build/` to GitHub Pages via `gh-pages` |
+
+### ⚙️ Environment variables
+
+Everything has a working default — a `.env` file is entirely optional.
+
+| Variable | Default | Purpose |
+|:---|:---|:---|
+| `PORT` | `5001` | Port for the Express hero API |
+| `HERO_CACHE_TTL_MS` | `86400000` (24 h) | How long the hero list stays cached |
+
+---
+
+## ☁️ Deployment
+
+The repository is set up for **Vercel** out of the box:
+
+- 🧩 Every file under `api/` becomes its own serverless function.
+- 🔀 [`vercel.json`](vercel.json) rewrites all non-`/api` paths to `index.html`, so deep links
+  such as `/characters/70` survive a hard refresh.
+- 🧠 Each function reuses `lib/heroes.js`, so a warm lambda answers straight from memory.
+
+```bash
+npx vercel --prod
+```
+
+> ⚠️ `npm run deploy` publishes to **GitHub Pages**, which is static-only — the `/api` layer
+> won't exist there and the app will not be able to load characters.
+
+---
+
+## 🐞 Known Issues & Roadmap
+
+Honest list of what still needs work:
+
+- [ ] 📱 **Not responsive yet.** The layout is a fixed `width: 1100px` with no media queries, so
+      it doesn't reflow on phones or tablets.
+- [ ] 🎲 **Random hero can show the error robot.** The dataset has **168 gaps** in the ID range
+      `1–731`. `getRandomCharacter()` retries the next IDs, but `useHttp` already recorded the
+      failed attempt, so the error state wins even when the retry succeeds.
+- [ ] 🔍 **Search shows only the first substring match.** Searching `Thor` resolves to
+      *Lex Lu**thor***. Exact-match ranking (or a result list) would fix it.
+- [ ] 🧪 **No test suite yet** — the tooling is installed, the specs are not written.
+
+---
+
+## 🙏 Credits
+
+- 🦸 Character data — [**akabab/superhero-api**](https://github.com/akabab/superhero-api) (563 characters,
+  269 Marvel · 155 DC · 15 Dark Horse and more)
+- 🖼️ Character artwork — served from **jsDelivr CDN**
+- ⚛️ Built with **Create React App**
+
+## 📄 License
+
+This repository does not ship a license file yet. If you plan to reuse the code, please add one
+first. Character names, artwork and logos remain the property of their respective owners.
+
+<div align="center">
+
+**Made with ❤️, ⚛️ React and far too many superheroes.**
+
+</div>
+
+---
+---
+
+<a id="-deutsch"></a>
+
+# 🇩🇪 Deutsch
+
+## ✨ Funktionen
+
+| | Funktion | Beschreibung |
+|:---:|:---|:---|
+| 🎲 | **Zufallsheld des Tages** | Wählt beim Laden einen zufälligen Charakter — **TRY IT** würfelt neu |
+| 🧱 | **Endloses Charakter-Raster** | Lädt 9 Helden pro Klick über **LOAD MORE**, ohne Duplikate |
+| 🔍 | **Suche nach Namen** | Teiltreffer ohne Groß-/Kleinschreibung, validiert mit Formik + Yup |
+| 📇 | **Detailseite je Charakter** | Biografie, Erscheinung, Beruf und alle Powerstats unter `/characters/:id` |
+| ⌨️ | **Tastaturbedienbar** | Karten sind fokussierbar und reagieren auf <kbd>Enter</kbd> / <kbd>Leertaste</kbd> |
+| 💀 | **Skeletons & Spinner** | Pulsierende Platzhalter während des Ladens statt leerer Flächen |
+| 🛡️ | **Error Boundaries** | Jedes Panel scheitert für sich — ein Fehler reißt nicht die Seite mit |
+| ⚡ | **Code-Splitting** | Routen werden per `React.lazy` + `<Suspense>` nachgeladen |
+| 🔎 | **SEO-tauglich** | Eigener `<title>` und Meta-Description pro Route via `react-helmet-async` |
+| 🗄️ | **Server-seitiges Caching** | Die Heldenliste wird einmal geladen und 24 Std. im Speicher gehalten |
+
+---
+
+## 🖼️ Screenshots
+
+<div align="center">
+
+### 🏠 Startseite — Zufallsheld, Charakter-Raster und Suche
+
+<img src="docs/screenshots/home.png" alt="Startseite" width="90%"/>
+
+<br/><br/>
+
+### 🦇 Detailseite eines Charakters
+
+<img src="docs/screenshots/single-character.png" alt="Charakter-Detailseite" width="90%"/>
+
+<br/><br/>
+
+<table>
+<tr>
+<td width="45%" valign="top" align="center">
+
+### 🧱 Raster & Nachladen
+
+<img src="docs/screenshots/character-grid.png" alt="Charakter-Raster mit Load more" width="100%"/>
+
+</td>
+<td width="55%" valign="top" align="center">
+
+### 🔍 Suche
+
+<img src="docs/screenshots/search.png" alt="Charaktersuche" width="100%"/>
+
+<br/><br/>
+
+### 🤖 404-Seite
+
+<img src="docs/screenshots/not-found.png" alt="404-Seite" width="100%"/>
+
+</td>
+</tr>
+</table>
+
+</div>
+
+---
+
+## 🚀 Schnellstart
+
+> **Kein API-Key. Keine `.env`-Datei. Keine Registrierung.** Klonen und starten.
+
+```bash
+git clone https://github.com/rodionspi/marvel-app.git
+```
+
+```bash
+cd marvel-app && npm install
+```
+
+```bash
+npm run dev
+```
+
+Fertig. 🎉 `npm run dev` startet **beide** Prozesse gleichzeitig:
+
+| Prozess | URL | Aufgabe |
+|:---|:---|:---|
+| 🎨 React-Dev-Server | http://localhost:3001 | Die Oberfläche (Hot Reload) |
+| 🛠️ Express-Helden-API | http://localhost:5001 | Lädt, cacht und liefert die Heldendaten |
+
+Das `proxy`-Feld in der `package.json` leitet jeden `/api/*`-Aufruf des Dev-Servers an Express
+weiter — der Browser sieht dadurch immer nur einen Origin.
+
+---
+
+## 🧩 Technologie-Stack
+
+<div align="center">
+
+| Ebene | Technologie |
+|:---|:---|
+| **Oberfläche** | React 18 · React Router 6 · React Transition Group |
+| **Formulare** | Formik · Yup |
+| **Styling** | Sass (SCSS pro Komponente) |
+| **Meta / SEO** | react-helmet-async |
+| **Typen** | PropTypes |
+| **Backend (lokal)** | Express 4 · dotenv |
+| **Backend (Produktion)** | Vercel Serverless Functions |
+| **Werkzeuge** | Create React App 5 · concurrently · cross-env |
+| **Tests** | Jest · React Testing Library |
+| **Daten** | [akabab/superhero-api](https://github.com/akabab/superhero-api) + Bilder vom jsDelivr-CDN |
+
+</div>
+
+---
+
+## 🏗️ Funktionsweise
+
+```mermaid
+flowchart LR
+    A["🌐 Browser<br/>React-SPA"] -->|"/api/superhero/*"| B["🛠️ Express server.js<br/>(lokal)"]
+    A -->|"/api/superhero/*"| C["☁️ Vercel Functions<br/>api/superhero/*"]
+    B --> D["📦 lib/heroes.js<br/>Cache im Speicher · 24 Std. TTL"]
+    C --> D
+    D -->|"einmal pro TTL"| E["🦸 akabab superhero-api<br/>all.json"]
+    A -->|"Bilder"| F["🖼️ jsDelivr-CDN"]
+```
+
+Beide Laufzeitumgebungen nutzen dasselbe Datenmodul, [`lib/heroes.js`](lib/heroes.js):
+
+1. 🚚 Beim ersten Aufruf wird `all.json` genau einmal geladen (**ca. 900 KB, 563 Helden**).
+2. 🗃️ Daraus entsteht eine `id → Held`-`Map`, die **24 Stunden** im Speicher bleibt
+   (anpassbar über `HERO_CACHE_TTL_MS`).
+3. 🔁 Gleichzeitige Anfragen teilen sich ein einziges laufendes Promise — kein Thundering Herd.
+4. 🩹 Schlägt eine Aktualisierung fehl, werden vorhandene alte Daten ausgeliefert statt eines Fehlers.
+
+---
+
+## 🔌 API-Referenz
+
+Alle Endpunkte liegen unter `/api/superhero`.
+
+| Methode | Endpunkt | Beschreibung |
+|:---|:---|:---|
+| `GET` | `/api/superhero/page/:offset` | 9 Helden ab `:offset`, dazu `nextOffset` und `ended` |
+| `GET` | `/api/superhero/id/:id.json` | Ein einzelner Held per ID |
+| `GET` | `/api/superhero/:id` | Ein einzelner Held per ID (Kurzform) |
+| `GET` | `/api/superhero/search/:name` | **Teiltreffer** im Namen, ohne Groß-/Kleinschreibung |
+
+<details>
+<summary>📄 <strong>Beispiel — <code>GET /api/superhero/page/1</code></strong></summary>
+
+```jsonc
+{
+  "characters": [
+    {
+      "id": 1,
+      "name": "A-Bomb",
+      "slug": "1-a-bomb",
+      "powerstats": { "intelligence": 38, "strength": 100, "speed": 17, "durability": 80, "power": 24, "combat": 64 },
+      "appearance": { "gender": "Male", "race": "Human", "height": ["6'8", "203 cm"] },
+      "biography": { "fullName": "Richard Milhouse Jones", "publisher": "Marvel Comics" },
+      "images": { "xs": "…", "sm": "…", "md": "…", "lg": "…" }
+    }
+    // … 8 weitere
+  ],
+  "nextOffset": 10,
+  "ended": false
+}
+```
+
+</details>
+
+<details>
+<summary>🔍 <strong>Beispiel — <code>GET /api/superhero/search/hulk</code></strong></summary>
+
+```jsonc
+{
+  "response": "success",
+  "results": [ /* Hulk, Red Hulk, She-Hulk, … */ ]
+}
+```
+
+Ohne Treffer: `{ "response": "error", "error": "character with given name not found", "results": [] }`.
+
+</details>
+
+---
+
+## 🗂️ Projektstruktur
+
+```
+marvel-app/
+├── 📁 api/                          # Vercel Serverless Functions
+│   └── superhero/
+│       ├── [id].js                  # /api/superhero/:id
+│       ├── id/[id].js               # /api/superhero/id/:id.json
+│       ├── page/[offset].js         # /api/superhero/page/:offset
+│       └── search/[name].js         # /api/superhero/search/:name
+├── 📁 lib/
+│   └── heroes.js                    # 🧠 gemeinsamer Cache + Suchlogik
+├── 📁 src/
+│   ├── components/
+│   │   ├── app/                     # Router + Layout-Rahmen
+│   │   ├── appHeader/  appBanner/   # Kopfzeile und Avengers-Banner
+│   │   ├── randomChar/              # 🎲 Zufallsheld-Widget
+│   │   ├── charList/                # 🧱 Raster + „Load more“
+│   │   ├── charInfo/                # 📇 Detail-Seitenleiste
+│   │   ├── charSearch/              # 🔍 Suchformular (Formik + Yup)
+│   │   ├── pages/                   # MainPage · 404 · SingleCharPage
+│   │   ├── errorBoundary/           # 🛡️ Fehler pro Panel isolieren
+│   │   ├── skeleton/  spinner/  errorMessage/
+│   ├── hooks/http.hook.js           # fetch-Wrapper: Lade- und Fehlerstatus
+│   ├── services/SuperHeroService.js # API-Aufrufe + Aufbereitung der Antworten
+│   ├── resources/                   # Bilder + API-Basispfad
+│   └── style/                       # SCSS: Variablen, Buttons, Layout
+├── 📁 docs/screenshots/             # 📸 die Bilder in dieser README
+├── server.js                        # Express-Server (API + statischer Build)
+└── vercel.json                      # SPA-Rewrite, das /api ausspart
+```
+
+---
+
+## 📜 Skripte
+
+| Befehl | Wirkung |
+|:---|:---|
+| `npm run dev` | 🚀 React (`:3001`) **und** Express-API (`:5001`) zusammen |
+| `npm start` | 🎨 Nur der React-Dev-Server — benötigt parallel `npm run server` |
+| `npm run server` | 🛠️ Nur die Express-API auf `:5001` (liefert auch `build/`, falls vorhanden) |
+| `npm run build` | 📦 Produktions-Bundle nach `build/` |
+| `npm test` | 🧪 Jest + React Testing Library im Watch-Modus |
+| `npm run deploy` | 🌐 `build/` per `gh-pages` auf GitHub Pages veröffentlichen |
+
+### ⚙️ Umgebungsvariablen
+
+Alles hat einen funktionierenden Standardwert — eine `.env`-Datei ist rein optional.
+
+| Variable | Standard | Zweck |
+|:---|:---|:---|
+| `PORT` | `5001` | Port der Express-Helden-API |
+| `HERO_CACHE_TTL_MS` | `86400000` (24 Std.) | Wie lange die Heldenliste gecacht bleibt |
+
+---
+
+## ☁️ Deployment
+
+Das Repository ist ohne Zusatzarbeit für **Vercel** vorbereitet:
+
+- 🧩 Jede Datei unter `api/` wird zu einer eigenen Serverless Function.
+- 🔀 [`vercel.json`](vercel.json) leitet alle Pfade außer `/api` auf `index.html` um, damit
+  Deep Links wie `/characters/70` auch nach einem harten Reload funktionieren.
+- 🧠 Jede Function nutzt `lib/heroes.js` mit, eine warme Lambda-Funktion antwortet also direkt aus dem Speicher.
+
+```bash
+npx vercel --prod
+```
+
+> ⚠️ `npm run deploy` veröffentlicht auf **GitHub Pages**. Das ist rein statisch — die
+> `/api`-Ebene existiert dort nicht und die App kann keine Charaktere laden.
+
+---
+
+## 🐞 Bekannte Probleme & Roadmap
+
+Ehrliche Liste dessen, was noch offen ist:
+
+- [ ] 📱 **Noch nicht responsiv.** Das Layout hat eine feste Breite von `1100px` und keine
+      Media Queries, bricht auf Smartphones und Tablets also nicht um.
+- [ ] 🎲 **Der Zufallsheld kann den Fehler-Roboter zeigen.** Der Datensatz hat **168 Lücken** im
+      ID-Bereich `1–731`. `getRandomCharacter()` probiert die nächsten IDs, aber `useHttp` hat den
+      fehlgeschlagenen Versuch bereits gespeichert — der Fehlerzustand gewinnt trotz erfolgreicher
+      Wiederholung.
+- [ ] 🔍 **Die Suche zeigt nur den ersten Teiltreffer.** `Thor` führt zu
+      *Lex Lu**thor***. Eine Bewertung exakter Treffer (oder eine Trefferliste) würde das lösen.
+- [ ] 🧪 **Noch keine Tests** — die Werkzeuge sind installiert, die Testfälle fehlen.
+
+---
+
+## 🙏 Danksagungen
+
+- 🦸 Charakterdaten — [**akabab/superhero-api**](https://github.com/akabab/superhero-api) (563 Charaktere,
+  269 Marvel · 155 DC · 15 Dark Horse und weitere)
+- 🖼️ Charakterbilder — ausgeliefert vom **jsDelivr-CDN**
+- ⚛️ Erstellt mit **Create React App**
+
+## 📄 Lizenz
+
+Dieses Repository enthält noch keine Lizenzdatei. Wer den Code weiterverwenden möchte, sollte
+zuerst eine ergänzen. Charakternamen, Bilder und Logos bleiben Eigentum der jeweiligen Rechteinhaber.
+
+<div align="center">
+
+**Mit ❤️, ⚛️ React und viel zu vielen Superhelden gebaut.**
+
+</div>
