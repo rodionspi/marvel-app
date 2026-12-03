@@ -1,15 +1,3 @@
-const { findHeroByName } = require('../../../lib/heroes');
+const { searchHeroes, sendResult } = require('../../../lib/api');
 
-module.exports = async (req, res) => {
-  try {
-    const results = await findHeroByName(decodeURIComponent(req.query.name));
-
-    return res.status(200).json({
-      response: results.length ? 'success' : 'error',
-      error: results.length ? undefined : 'character with given name not found',
-      results,
-    });
-  } catch (error) {
-    return res.status(502).json({ error: error.message || 'Failed to load superhero data' });
-  }
-};
+module.exports = async (req, res) => sendResult(res, await searchHeroes(req.query.name));
