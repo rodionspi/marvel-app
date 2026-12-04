@@ -4,6 +4,8 @@
     &__header {
         display: flex;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 20px;
     }
     &__title {
         font-weight: bold;
@@ -25,6 +27,19 @@
                 a:hover {
                     color: $main-color;
                 }
+            }
+        }
+    }
+    @media (max-width: $bp-mobile - 1px) {
+        &__title {
+            font-size: 22px;
+            line-height: 29px;
+        }
+        &__menu ul {
+            font-size: 20px;
+            line-height: 29px;
+            li {
+                margin: 0;
             }
         }
     }
