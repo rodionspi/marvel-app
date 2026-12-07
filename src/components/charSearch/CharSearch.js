@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import { Formik, Form, Field, ErrorMessage as FormikErrorMessage } from 'formik';
 import * as Yup from 'yup';
 import {Link} from 'react-router-dom';
@@ -8,33 +8,32 @@ import ErrorMessage from '../errorMessage/ErrorMessage';
 
 import './charSearch.scss';
 
-const CharSearch = () => {
-    const [char, setChar] = useState(null);
-    const {loading, error, getCharacterByName, clearError} = useSuperHeroService();
+const MAX_OTHER_MATCHES = 5;
 
-    const onCharLoaded = (char) => {
-        setChar(char);
-    }
+const validationSchema = Yup.object({
+    charName: Yup.string().trim().required('This field is required')
+});
+
+const CharSearch = () => {
+    // { characters, total } of the last search, best match first
+    const [result, setResult] = useState(null);
+    const controllerRef = useRef(null);
+    const {loading, error, getCharacterByName} = useSuperHeroService();
+
+    useEffect(() => () => controllerRef.current?.abort(), []);
 
     const updateChar = (name) => {
-        clearError();
+        controllerRef.current?.abort();
+        const controller = new AbortController();
+        controllerRef.current = controller;
+        setResult(null);
 
-        getCharacterByName(name)
-            .then(onCharLoaded)
+        getCharacterByName(name, {signal: controller.signal})
+            .then(setResult)
             .catch(() => {});
-    }//запрос на поиск персонажа по имени
+    }
 
-    const errorMessage = error ? <div className="char__search-critical-error"><ErrorMessage /></div> : null;//вывод ошибки
-    const results = !char ? null : char.length > 0 ?
-                    <div className="char__search-wrapper">
-                        <div className="char__search-success">There is! Visit {char[0].name} page?</div>
-                        <Link to={`/characters/${char[0].id}`} className="button button__secondary">
-                            <div className="inner">To page</div>
-                        </Link>
-                    </div> : 
-                    <div className="char__search-error">
-                        The character was not found. Check the name and try again
-                    </div>;
+    const errorMessage = error ? <div className="char__search-critical-error"><ErrorMessage /></div> : null;
 
     return (
         <div className="char__search-form">
@@ -42,9 +41,7 @@ const CharSearch = () => {
                 initialValues = {{
                     charName: ''
                 }}
-                validationSchema = {Yup.object({
-                    charName: Yup.string().required('This field is required')
-                })}
+                validationSchema = {validationSchema}
                 onSubmit = { ({charName}) => {
                     updateChar(charName);
                 }}
@@ -52,13 +49,13 @@ const CharSearch = () => {
                 <Form>
                     <label className="char__search-label" htmlFor="charName">Or find a character by name:</label>
                     <div className="char__search-wrapper">
-                        <Field 
-                            id="charName" 
-                            name='charName' 
-                            type='text' 
+                        <Field
+                            id="charName"
+                            name='charName'
+                            type='text'
                             placeholder="Enter name"/>
-                        <button 
-                            type='submit' 
+                        <button
+                            type='submit'
                             className="button button__main"
                             disabled={loading}>
                             <div className="inner">find</div>
@@ -67,10 +64,52 @@ const CharSearch = () => {
                     <FormikErrorMessage component="div" className="char__search-error" name="charName" />
                 </Form>
             </Formik>
-            {results}
+            {result ? <SearchResults {...result}/> : null}
             {errorMessage}
         </div>
     )
+}
+
+const SearchResults = ({characters, total}) => {
+    if (!characters.length) {
+        return (
+            <div className="char__search-error">
+                The character was not found. Check the name and try again
+            </div>
+        );
+    }
+
+    const [best, ...rest] = characters;
+    const others = rest.slice(0, MAX_OTHER_MATCHES);
+    const hiddenCount = total - 1 - others.length;
+
+    return (
+        <>
+            <div className="char__search-wrapper">
+                <div className="char__search-success">There is! Visit {best.name} page?</div>
+                <Link to={`/characters/${best.id}`} className="button button__secondary">
+                    <div className="inner">To page</div>
+                </Link>
+            </div>
+            {others.length > 0 ? (
+                <div className="char__search-more">
+                    <div className="char__search-more-title">Other matches:</div>
+                    <ul className="char__search-more-list">
+                        {others.map(char => (
+                            <li key={char.id}>
+                                <Link to={`/characters/${char.id}`} className="char__search-more-link">{char.name}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                    {hiddenCount > 0 ? (
+                        <div className="char__search-more-hint">
+                            …and {hiddenCount} more. Type more of the name to narrow it down.
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+        </>
+    );
 }
 
 export default CharSearch;
