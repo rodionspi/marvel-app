@@ -7,8 +7,11 @@
     column-gap: 50px;
     align-items: start;
     &__img {
-        width:293px;
-        height:293px;
+        // Hero artwork is portrait (2:3); a fixed square used to squash it
+        width: 293px;
+        height: auto;
+        aspect-ratio: 2 / 3;
+        object-fit: cover;
     }
     &__name {
         font-weight: bold;
@@ -19,5 +22,54 @@
         font-size: 18px;
         line-height: 24px;
         margin-top: 25px;
+    }
+    &__details {
+        margin-top: 25px;
+        display: grid;
+        row-gap: 12px;
+    }
+    &__detail {
+        font-size: 18px;
+        line-height: 24px;
+    }
+    &__subtitle {
+        margin: 35px 0 15px;
+        font-size: 20px;
+        line-height: 26px;
+    }
+    &__back {
+        justify-self: end;
+        font-weight: bold;
+        font-size: 18px;
+        line-height: 24px;
+        &:hover {
+            color: $main-color;
+        }
+    }
+    @media (max-width: $bp-desktop - 1px) {
+        grid-template-columns: minmax(0, 293px) minmax(0, 1fr);
+        column-gap: 40px;
+        &__img {
+            width: 100%;
+        }
+        &__back {
+            grid-row: 1;
+            grid-column: 1 / -1;
+            justify-self: start;
+            margin-bottom: 20px;
+        }
+    }
+    @media (max-width: $bp-mobile - 1px) {
+        margin-top: 30px;
+        grid-template-columns: minmax(0, 1fr);
+        &__img {
+            max-width: 240px;
+            margin-bottom: 25px;
+        }
+        &__descr,
+        &__detail {
+            font-size: 16px;
+            line-height: 22px;
+        }
     }
 }

@@ -1,38 +1,21 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 
-import useSuperHeroService from '../../services/SuperHeroService';
+import useSuperHeroService, { PLACEHOLDER_IMAGE } from '../../services/SuperHeroService';
 import ErrorMessage from '../errorMessage/ErrorMessage';
 import Spinner from '../spinner/Spinner';
 
 import './charList.scss';
 
-const CharList = (props) => {
+const CharList = ({onCharSelected, selectedCharId}) => {
 
     const [charList, setCharList] = useState([]);
     const [newItemLoading, setNewItemLoading] = useState(false);
     const [offset, setOffset] = useState(1);
     const [charEnded, setCharEnded] = useState(false);
     const requestedOffsets = useRef(new Set());
-    
+
     const {loading, error, getAllCharacters} = useSuperHeroService();
-
-    const onCharListLoaded = useCallback((payload, currentOffset) => {
-        const newCharList = Array.isArray(payload) ? payload : payload.characters;
-        const nextOffset = Array.isArray(payload) ? currentOffset + 9 : payload.nextOffset;
-
-        const ended = Array.isArray(payload) ? newCharList.length < 9 : payload.ended;
-
-        setCharList(charList => {
-            const loadedIds = new Set(charList.map(char => char.id));
-            const uniqueCharacters = newCharList.filter(char => !loadedIds.has(char.id));
-
-            return [...charList, ...uniqueCharacters];
-        });
-        setNewItemLoading(false);
-        setOffset(nextOffset);
-        setCharEnded(ended);
-    }, []);
 
     const onRequest = useCallback((currentOffset, initial) => {
         if (requestedOffsets.current.has(currentOffset)) {
@@ -40,84 +23,78 @@ const CharList = (props) => {
         }
 
         requestedOffsets.current.add(currentOffset);
-        initial ? setNewItemLoading(false) : setNewItemLoading(true);
+        setNewItemLoading(!initial);
         getAllCharacters(currentOffset)
-            .then(newCharList => onCharListLoaded(newCharList, currentOffset))
+            .then(({characters, nextOffset, ended}) => {
+                setCharList(charList => {
+                    const loadedIds = new Set(charList.map(char => char.id));
+                    const uniqueCharacters = characters.filter(char => !loadedIds.has(char.id));
+
+                    return [...charList, ...uniqueCharacters];
+                });
+                setOffset(nextOffset);
+                setCharEnded(ended);
+            })
             .catch(() => {
+                // Allow the same page to be requested again with the button
                 requestedOffsets.current.delete(currentOffset);
-                setNewItemLoading(false);
-            });
-    }, [getAllCharacters, onCharListLoaded]);
+            })
+            .finally(() => setNewItemLoading(false));
+    }, [getAllCharacters]);
 
     useEffect(() => {
         onRequest(1, true);
     }, [onRequest]);
 
-    const itemRefs = useRef([]);
+    const items = charList.map(item => {
+        const selected = item.id === selectedCharId;
+        const imgStyle = item.thumbnail === PLACEHOLDER_IMAGE ? {'objectFit' : 'unset'} : {'objectFit' : 'cover'};
 
-    const focusOnItem = (id) => {
-        itemRefs.current.forEach(item => item.classList.remove('char__item_selected'));
-        itemRefs.current[id].classList.add('char__item_selected');
-        itemRefs.current[id].focus();
-    }
-
-    function renderItems(arr) {
-        const items =  arr.map((item, i) => {
-            let imgStyle = {'objectFit' : 'cover'};
-            if (item.thumbnail.includes('placehold.co')) {
-                imgStyle = {'objectFit' : 'unset'};
-            }
-            
-            return (
-                <li 
-                    tabIndex={0}
-                    ref={el => itemRefs.current[i] = el}
-                    className="char__item"
-                    key={item.id}
-                    onClick={() => {
-                        props.onCharSelected(item.id);
-                        focusOnItem(i);
-                    }}
-                    onKeyDown={e => {
-                        if (e.key === ' ' || e.key === "Enter") {
-                            props.onCharSelected(item.id);
-                            focusOnItem(i);
-                    }}}>
-                        <img src={item.thumbnail} alt={item.name} style={imgStyle}/>
-                        <div className="char__name">{item.name}</div>
-                </li>
-            )
-        });
         return (
-            <ul className="char__grid">
-                {items}
-            </ul>
+            <li
+                tabIndex={0}
+                className={selected ? 'char__item char__item_selected' : 'char__item'}
+                key={item.id}
+                onClick={() => onCharSelected(item.id)}
+                onKeyDown={e => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                        e.preventDefault(); // Space would scroll the page otherwise
+                        onCharSelected(item.id);
+                    }
+                }}>
+                    <img src={item.thumbnail} alt={item.name} style={imgStyle} loading="lazy" width="200" height="200"/>
+                    <div className="char__name">{item.name}</div>
+            </li>
         )
-    }
-    
-    const items = renderItems(charList);
+    });
 
+    const initialLoading = loading && !newItemLoading;
     const errorMessage = error ? <ErrorMessage/> : null;
-    const spinner = loading  && !newItemLoading ? <Spinner/> : null;
+    const empty = !loading && !error && charEnded && charList.length === 0;
 
     return (
         <div className="char__list">
-            {errorMessage}
-            {spinner}
-            {items}
-            <button 
-                className="button button__main button__long"
-                disabled={newItemLoading}
-                style={{'display': charEnded ? 'none': 'block'}}
-                onClick={() => onRequest(offset)}>
-                <div className="inner">load more</div>
-            </button>
+            {charList.length === 0 ? errorMessage : null}
+            {initialLoading ? <Spinner/> : null}
+            {charList.length > 0 ? <ul className="char__grid">{items}</ul> : null}
+            {empty ? <p className="char__empty">No characters were found</p> : null}
+            {/* A failed "load more" is reported below the cards, where the user is looking */}
+            {charList.length > 0 ? errorMessage : null}
+            {charEnded || initialLoading ? null : (
+                <button
+                    className="button button__main button__long"
+                    disabled={newItemLoading}
+                    onClick={() => onRequest(offset)}>
+                    <div className="inner">{newItemLoading ? 'loading...' : 'load more'}</div>
+                </button>
+            )}
         </div>
     )
 }
 
 CharList.propTypes = {
-    onCharSelected: PropTypes.func.isRequired
+    onCharSelected: PropTypes.func.isRequired,
+    selectedCharId: PropTypes.number,
 }
 
 export default CharList;

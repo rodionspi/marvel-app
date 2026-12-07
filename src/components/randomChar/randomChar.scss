@@ -60,7 +60,33 @@
         bottom: 14px;
         right: -37px;
     }
-}
-.no_image {
-    object-fit: contain;
+    @media (max-width: $bp-desktop - 1px) {
+        grid-template-columns: minmax(0, 1fr);
+        &__decoration {
+            right: 25px;
+        }
+    }
+    @media (max-width: $bp-mobile - 1px) {
+        &__block {
+            padding: 25px 20px;
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 20px;
+        }
+        &__info {
+            grid-template-rows: auto;
+        }
+        &__static {
+            padding: 25px 20px;
+        }
+        &__title {
+            font-size: 20px;
+            line-height: 26px;
+            &:nth-child(2) {
+                margin-top: 20px;
+            }
+        }
+        &__decoration {
+            display: none;
+        }
+    }
 }

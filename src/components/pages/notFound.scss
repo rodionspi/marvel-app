@@ -1,0 +1,26 @@
+@import '../../style/variables.scss';
+
+.not-found {
+    text-align: center;
+    &__text {
+        margin-top: 20px;
+        font-weight: bold;
+        font-size: 24px;
+    }
+    &__link {
+        width: 200px;
+        margin-top: 30px;
+        padding: 4px 0;
+        border: 2px solid #000;
+        border-radius: 5px;
+        color: $main-color;
+        font-weight: bold;
+        font-size: 20px;
+        text-align: center;
+        transition: 0.3s transform;
+        &:hover {
+            color: $main-color;
+            transform: translateY(-3px);
+        }
+    }
+}

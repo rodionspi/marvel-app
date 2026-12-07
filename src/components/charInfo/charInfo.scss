@@ -38,11 +38,14 @@
         font-size: 14px;
         line-height: 18px;
     }
+    &__powerstats {
+        margin-top: 10px;
+    }
     &__details {
         font-weight: bold;
         font-size: 18px;
         line-height: 24px;
-        margin-top: 10px;
+        margin-top: 15px;
         &-list {
             position: relative;
             margin-top: 10px;
@@ -61,9 +64,10 @@
         line-height: 24px;
         text-align: center;
     }
-
-}
-
-.no_image {
-    object-fit: contain;
+    @media (max-width: $bp-sidebar - 1px) {
+        // Hidden on narrow screens, where picking a character opens its page
+        &__info {
+            display: none;
+        }
+    }
 }
