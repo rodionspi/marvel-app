@@ -1,0 +1,47 @@
+@import '../../style/variables.scss';
+
+.power-stats {
+    display: grid;
+    row-gap: 12px;
+    &__item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "name value"
+            "bar bar";
+        row-gap: 4px;
+        font-size: 16px;
+        line-height: 20px;
+    }
+    &__name {
+        grid-area: name;
+        font-weight: bold;
+    }
+    &__value {
+        grid-area: value;
+    }
+    &__bar {
+        grid-area: bar;
+        display: block;
+        height: 8px;
+        background-color: #E4E4E4;
+        overflow: hidden;
+    }
+    &__fill {
+        display: block;
+        height: 100%;
+        background-color: $main-color;
+    }
+    &_compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 25px;
+        row-gap: 10px;
+        .power-stats__item {
+            font-size: 14px;
+            line-height: 18px;
+        }
+        .power-stats__bar {
+            height: 6px;
+        }
+    }
+}
