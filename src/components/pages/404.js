@@ -1,14 +1,26 @@
-import ErrorMessage from "../errorMessage/ErrorMessage";
+import PropTypes from "prop-types";
+import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
+import ErrorMessage from "../errorMessage/ErrorMessage";
 
-const Page404 = () => {
+import './notFound.scss';
+
+const Page404 = ({message = "Page doesn't exist"}) => {
     return (
-        <div style={{textAlign: "center"}}>
+        <div className="not-found">
+            <Helmet>
+                <meta name="robots" content="noindex"/>
+                <title>{`${message} | SuperHero information portal`}</title>
+            </Helmet>
             <ErrorMessage/>
-            <p style={{'textAlign': 'center', 'fontWeight': 'bold', 'fontSize': '24px'}}>Page doesn't exist</p>
-            <Link style={{'display': 'inline-block', 'border': '2px solid black', 'border-radius': '5px', 'width': '200px', 'color': '#9f0013', 'textAlign': 'center', 'fontWeight': 'bold', 'fontSize': '20px', 'marginTop': '30px'}} to="/">Back to previous page</Link>
+            <p className="not-found__text">{message}</p>
+            <Link className="not-found__link" to="/">Back to main page</Link>
         </div>
     )
+}
+
+Page404.propTypes = {
+    message: PropTypes.string,
 }
 
 export default Page404;
