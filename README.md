@@ -38,9 +38,11 @@ Express/serverless layer so the front end never talks to a third party directly.
 | | Feature | What it does |
 |:---:|:---|:---|
 | 🎲 | **Random hero of the day** | Picks a random character on load; hit **TRY IT** to reroll |
-| 🧱 | **Infinite character grid** | Loads 9 heroes at a time with a **LOAD MORE** button and de-duplicated pages |
-| 🔍 | **Search by name** | Case-insensitive partial match, validated with Formik + Yup |
-| 📇 | **Character detail page** | Biography, appearance, work and full power stats at `/characters/:id` |
+| 🧱 | **Infinite character grid** | Loads 9 heroes at a time with a **LOAD MORE** button, all the way to the last of the 563 |
+| 🗂️ | **Side panel** | Clicking a card previews its bio and power stats next to the grid; the panel stays in view while you scroll |
+| 🔍 | **Search by name** | Best match first (`thor` → Thor, not Lex Luthor), up to 5 more matches as links; ignores case, spaces and hyphens |
+| 📇 | **Character detail page** | Biography, appearance, work and power stat bars at `/characters/:id` |
+| 📱 | **Responsive** | Desktop, tablet and phone layouts; on phones a card opens the detail page directly |
 | ⌨️ | **Keyboard accessible** | Cards are focusable and respond to <kbd>Enter</kbd> / <kbd>Space</kbd> |
 | 💀 | **Skeletons & spinners** | Pulsing placeholders while data is in flight, never a blank box |
 | 🛡️ | **Error boundaries** | Each panel fails independently — one broken widget can't take down the page |
@@ -137,7 +139,7 @@ Express, so the browser only ever sees one origin.
 | **Backend (local)** | Express 4 · dotenv |
 | **Backend (prod)** | Vercel serverless functions |
 | **Tooling** | Create React App 5 · concurrently · cross-env |
-| **Testing** | Jest · React Testing Library |
+| **Testing** | Jest (front end) · Node's built-in test runner (API) |
 | **Data** | [akabab/superhero-api](https://github.com/akabab/superhero-api) + jsDelivr CDN images |
 
 </div>
@@ -163,6 +165,9 @@ Both runtimes share the exact same data module, [`lib/heroes.js`](lib/heroes.js)
    (override with `HERO_CACHE_TTL_MS`).
 3. 🔁 Concurrent requests share a single in-flight promise — no thundering herd.
 4. 🩹 If a refresh fails but stale data exists, the stale data is served instead of an error.
+5. 🧾 The request handlers live in [`lib/api.js`](lib/api.js), so Express and Vercel return the
+   same status codes and `Cache-Control` headers (successful lookups may be cached by the
+   browser for 5 minutes and by the Vercel CDN for a day; `/random` is never cached).
 
 ---
 
@@ -172,10 +177,11 @@ All endpoints are served under `/api/superhero`.
 
 | Method | Endpoint | Description |
 |:---|:---|:---|
-| `GET` | `/api/superhero/page/:offset` | 9 heroes starting at `:offset`, plus `nextOffset` and `ended` |
-| `GET` | `/api/superhero/id/:id.json` | A single hero by ID |
+| `GET` | `/api/superhero/page/:offset` | 9 heroes with an ID ≥ `:offset`, plus `nextOffset` and `ended` |
+| `GET` | `/api/superhero/id/:id.json` | A single hero by ID (`404` if there is none) |
 | `GET` | `/api/superhero/:id` | A single hero by ID (short form) |
-| `GET` | `/api/superhero/search/:name` | Case-insensitive **partial** name match |
+| `GET` | `/api/superhero/random` | A random hero (never cached) |
+| `GET` | `/api/superhero/search/:name` | **Partial** name match, best first, at most 10 results plus the `total` count |
 
 <details>
 <summary>📄 <strong>Example — <code>GET /api/superhero/page/1</code></strong></summary>
@@ -207,11 +213,12 @@ All endpoints are served under `/api/superhero`.
 ```jsonc
 {
   "response": "success",
-  "results": [ /* Hulk, Red Hulk, She-Hulk, … */ ]
+  "total": 3,
+  "results": [ /* Hulk, Red Hulk, She-Hulk — exact match first */ ]
 }
 ```
 
-Not found returns `{ "response": "error", "error": "character with given name not found", "results": [] }`.
+Not found returns `{ "response": "error", "error": "character with given name not found", "total": 0, "results": [] }`.
 
 </details>
 
@@ -223,12 +230,14 @@ Not found returns `{ "response": "error", "error": "character with given name no
 marvel-app/
 ├── 📁 api/                          # Vercel serverless functions
 │   └── superhero/
-│       ├── [id].js                  # /api/superhero/:id
+│       ├── [id].js                  # /api/superhero/:id and /api/superhero/random
 │       ├── id/[id].js               # /api/superhero/id/:id.json
 │       ├── page/[offset].js         # /api/superhero/page/:offset
 │       └── search/[name].js         # /api/superhero/search/:name
 ├── 📁 lib/
-│   └── heroes.js                    # 🧠 shared cache + lookup logic
+│   ├── heroes.js                    # 🧠 shared cache + lookup logic
+│   ├── api.js                       # 🧾 request handlers shared by Express and Vercel
+│   └── __tests__/                   # 🧪 node:test specs for both
 ├── 📁 src/
 │   ├── components/
 │   │   ├── app/                     # router + layout shell
@@ -237,6 +246,7 @@ marvel-app/
 │   │   ├── charList/                # 🧱 grid + "load more"
 │   │   ├── charInfo/                # 📇 details side panel
 │   │   ├── charSearch/              # 🔍 Formik + Yup search form
+│   │   ├── powerStats/              # 📊 power stat bars
 │   │   ├── pages/                   # MainPage · 404 · SingleCharPage
 │   │   ├── errorBoundary/           # 🛡️ per-panel error isolation
 │   │   ├── skeleton/  spinner/  errorMessage/
@@ -259,7 +269,8 @@ marvel-app/
 | `npm start` | 🎨 React dev server only — needs `npm run server` running alongside |
 | `npm run server` | 🛠️ Express API only on `:5001` (also serves `build/` if it exists) |
 | `npm run build` | 📦 Production bundle into `build/` |
-| `npm test` | 🧪 Jest + React Testing Library in watch mode |
+| `npm test` | 🧪 Front-end tests (Jest) in watch mode |
+| `npm run test:server` | 🧪 API and cache tests (`lib/__tests__`) with Node's test runner |
 | `npm run deploy` | 🌐 Push `build/` to GitHub Pages via `gh-pages` |
 
 ### ⚙️ Environment variables
@@ -295,14 +306,23 @@ npx vercel --prod
 
 Honest list of what still needs work:
 
-- [ ] 📱 **Not responsive yet.** The layout is a fixed `width: 1100px` with no media queries, so
-      it doesn't reflow on phones or tablets.
-- [ ] 🎲 **Random hero can show the error robot.** The dataset has **168 gaps** in the ID range
-      `1–731`. `getRandomCharacter()` retries the next IDs, but `useHttp` already recorded the
-      failed attempt, so the error state wins even when the retry succeeds.
-- [ ] 🔍 **Search shows only the first substring match.** Searching `Thor` resolves to
-      *Lex Lu**thor***. Exact-match ranking (or a result list) would fix it.
-- [ ] 🧪 **No test suite yet** — the tooling is installed, the specs are not written.
+- [ ] ↩️ **The grid starts over after leaving the page.** Opening a detail page and coming back
+      reloads the list from the first 9 heroes. This matters most on phones, where a card opens
+      the detail page directly.
+- [ ] 🧪 **No component tests yet.** The data layer and the API are covered; rendering tests would
+      need `@testing-library/react` 13+ for React 18.
+
+Fixed:
+
+- [x] 📱 **Responsive layout** for desktop, tablet and phone.
+- [x] 🧱 **"Load more" stopped after 351 heroes.** A page starting inside a gap of three missing IDs
+      returned an error; pages are now cut from the sorted list, so all 563 heroes load.
+- [x] 🎲 **Random hero could show the error robot.** The dataset has **168 gaps** in the ID range
+      `1–731`; the server now picks from the heroes that exist (`/api/superhero/random`).
+- [x] 🔍 **Search showed only the first substring match** (`Thor` → *Lex Lu**thor***). Results are
+      ranked, a list of other matches is shown, and "no match" no longer shows the error robot.
+- [x] 🗂️ **The side panel never showed anything**, because a click on a card left the page.
+- [x] 🧪 **Tests** for the API, the cache and the data transformation.
 
 ---
 
@@ -336,9 +356,11 @@ first. Character names, artwork and logos remain the property of their respectiv
 | | Funktion | Beschreibung |
 |:---:|:---|:---|
 | 🎲 | **Zufallsheld des Tages** | Wählt beim Laden einen zufälligen Charakter — **TRY IT** würfelt neu |
-| 🧱 | **Endloses Charakter-Raster** | Lädt 9 Helden pro Klick über **LOAD MORE**, ohne Duplikate |
-| 🔍 | **Suche nach Namen** | Teiltreffer ohne Groß-/Kleinschreibung, validiert mit Formik + Yup |
-| 📇 | **Detailseite je Charakter** | Biografie, Erscheinung, Beruf und alle Powerstats unter `/characters/:id` |
+| 🧱 | **Endloses Charakter-Raster** | Lädt 9 Helden pro Klick über **LOAD MORE**, bis zum letzten der 563 |
+| 🗂️ | **Seitenleiste** | Ein Klick auf eine Karte zeigt Biografie und Powerstats neben dem Raster; die Leiste scrollt mit |
+| 🔍 | **Suche nach Namen** | Bester Treffer zuerst (`thor` → Thor, nicht Lex Luthor), bis zu 5 weitere als Links; ignoriert Groß-/Kleinschreibung, Leerzeichen und Bindestriche |
+| 📇 | **Detailseite je Charakter** | Biografie, Erscheinung, Beruf und Powerstats als Balken unter `/characters/:id` |
+| 📱 | **Responsiv** | Layouts für Desktop, Tablet und Smartphone; auf dem Smartphone öffnet eine Karte direkt die Detailseite |
 | ⌨️ | **Tastaturbedienbar** | Karten sind fokussierbar und reagieren auf <kbd>Enter</kbd> / <kbd>Leertaste</kbd> |
 | 💀 | **Skeletons & Spinner** | Pulsierende Platzhalter während des Ladens statt leerer Flächen |
 | 🛡️ | **Error Boundaries** | Jedes Panel scheitert für sich — ein Fehler reißt nicht die Seite mit |
@@ -435,7 +457,7 @@ weiter — der Browser sieht dadurch immer nur einen Origin.
 | **Backend (lokal)** | Express 4 · dotenv |
 | **Backend (Produktion)** | Vercel Serverless Functions |
 | **Werkzeuge** | Create React App 5 · concurrently · cross-env |
-| **Tests** | Jest · React Testing Library |
+| **Tests** | Jest (Frontend) · eingebauter Test-Runner von Node (API) |
 | **Daten** | [akabab/superhero-api](https://github.com/akabab/superhero-api) + Bilder vom jsDelivr-CDN |
 
 </div>
@@ -461,6 +483,9 @@ Beide Laufzeitumgebungen nutzen dasselbe Datenmodul, [`lib/heroes.js`](lib/heroe
    (anpassbar über `HERO_CACHE_TTL_MS`).
 3. 🔁 Gleichzeitige Anfragen teilen sich ein einziges laufendes Promise — kein Thundering Herd.
 4. 🩹 Schlägt eine Aktualisierung fehl, werden vorhandene alte Daten ausgeliefert statt eines Fehlers.
+5. 🧾 Die Request-Handler liegen in [`lib/api.js`](lib/api.js), damit Express und Vercel dieselben
+   Statuscodes und `Cache-Control`-Header liefern (erfolgreiche Abfragen darf der Browser
+   5 Minuten und das Vercel-CDN einen Tag cachen; `/random` wird nie gecacht).
 
 ---
 
@@ -470,10 +495,11 @@ Alle Endpunkte liegen unter `/api/superhero`.
 
 | Methode | Endpunkt | Beschreibung |
 |:---|:---|:---|
-| `GET` | `/api/superhero/page/:offset` | 9 Helden ab `:offset`, dazu `nextOffset` und `ended` |
-| `GET` | `/api/superhero/id/:id.json` | Ein einzelner Held per ID |
+| `GET` | `/api/superhero/page/:offset` | 9 Helden mit ID ≥ `:offset`, dazu `nextOffset` und `ended` |
+| `GET` | `/api/superhero/id/:id.json` | Ein einzelner Held per ID (`404`, wenn es keinen gibt) |
 | `GET` | `/api/superhero/:id` | Ein einzelner Held per ID (Kurzform) |
-| `GET` | `/api/superhero/search/:name` | **Teiltreffer** im Namen, ohne Groß-/Kleinschreibung |
+| `GET` | `/api/superhero/random` | Ein zufälliger Held (wird nie gecacht) |
+| `GET` | `/api/superhero/search/:name` | **Teiltreffer** im Namen, beste zuerst, höchstens 10 Ergebnisse plus Gesamtzahl `total` |
 
 <details>
 <summary>📄 <strong>Beispiel — <code>GET /api/superhero/page/1</code></strong></summary>
@@ -505,11 +531,12 @@ Alle Endpunkte liegen unter `/api/superhero`.
 ```jsonc
 {
   "response": "success",
-  "results": [ /* Hulk, Red Hulk, She-Hulk, … */ ]
+  "total": 3,
+  "results": [ /* Hulk, Red Hulk, She-Hulk — exakter Treffer zuerst */ ]
 }
 ```
 
-Ohne Treffer: `{ "response": "error", "error": "character with given name not found", "results": [] }`.
+Ohne Treffer: `{ "response": "error", "error": "character with given name not found", "total": 0, "results": [] }`.
 
 </details>
 
@@ -521,12 +548,14 @@ Ohne Treffer: `{ "response": "error", "error": "character with given name not fo
 marvel-app/
 ├── 📁 api/                          # Vercel Serverless Functions
 │   └── superhero/
-│       ├── [id].js                  # /api/superhero/:id
+│       ├── [id].js                  # /api/superhero/:id und /api/superhero/random
 │       ├── id/[id].js               # /api/superhero/id/:id.json
 │       ├── page/[offset].js         # /api/superhero/page/:offset
 │       └── search/[name].js         # /api/superhero/search/:name
 ├── 📁 lib/
-│   └── heroes.js                    # 🧠 gemeinsamer Cache + Suchlogik
+│   ├── heroes.js                    # 🧠 gemeinsamer Cache + Suchlogik
+│   ├── api.js                       # 🧾 Request-Handler für Express und Vercel
+│   └── __tests__/                   # 🧪 node:test-Specs für beides
 ├── 📁 src/
 │   ├── components/
 │   │   ├── app/                     # Router + Layout-Rahmen
@@ -535,6 +564,7 @@ marvel-app/
 │   │   ├── charList/                # 🧱 Raster + „Load more“
 │   │   ├── charInfo/                # 📇 Detail-Seitenleiste
 │   │   ├── charSearch/              # 🔍 Suchformular (Formik + Yup)
+│   │   ├── powerStats/              # 📊 Powerstat-Balken
 │   │   ├── pages/                   # MainPage · 404 · SingleCharPage
 │   │   ├── errorBoundary/           # 🛡️ Fehler pro Panel isolieren
 │   │   ├── skeleton/  spinner/  errorMessage/
@@ -557,7 +587,8 @@ marvel-app/
 | `npm start` | 🎨 Nur der React-Dev-Server — benötigt parallel `npm run server` |
 | `npm run server` | 🛠️ Nur die Express-API auf `:5001` (liefert auch `build/`, falls vorhanden) |
 | `npm run build` | 📦 Produktions-Bundle nach `build/` |
-| `npm test` | 🧪 Jest + React Testing Library im Watch-Modus |
+| `npm test` | 🧪 Frontend-Tests (Jest) im Watch-Modus |
+| `npm run test:server` | 🧪 API- und Cache-Tests (`lib/__tests__`) mit dem Test-Runner von Node |
 | `npm run deploy` | 🌐 `build/` per `gh-pages` auf GitHub Pages veröffentlichen |
 
 ### ⚙️ Umgebungsvariablen
@@ -593,15 +624,25 @@ npx vercel --prod
 
 Ehrliche Liste dessen, was noch offen ist:
 
-- [ ] 📱 **Noch nicht responsiv.** Das Layout hat eine feste Breite von `1100px` und keine
-      Media Queries, bricht auf Smartphones und Tablets also nicht um.
-- [ ] 🎲 **Der Zufallsheld kann den Fehler-Roboter zeigen.** Der Datensatz hat **168 Lücken** im
-      ID-Bereich `1–731`. `getRandomCharacter()` probiert die nächsten IDs, aber `useHttp` hat den
-      fehlgeschlagenen Versuch bereits gespeichert — der Fehlerzustand gewinnt trotz erfolgreicher
-      Wiederholung.
-- [ ] 🔍 **Die Suche zeigt nur den ersten Teiltreffer.** `Thor` führt zu
-      *Lex Lu**thor***. Eine Bewertung exakter Treffer (oder eine Trefferliste) würde das lösen.
-- [ ] 🧪 **Noch keine Tests** — die Werkzeuge sind installiert, die Testfälle fehlen.
+- [ ] ↩️ **Das Raster beginnt nach dem Verlassen der Seite von vorn.** Wer eine Detailseite öffnet
+      und zurückkehrt, sieht wieder nur die ersten 9 Helden. Das betrifft vor allem Smartphones,
+      wo eine Karte direkt die Detailseite öffnet.
+- [ ] 🧪 **Noch keine Komponententests.** Datenschicht und API sind abgedeckt; Render-Tests
+      bräuchten `@testing-library/react` ab Version 13 für React 18.
+
+Erledigt:
+
+- [x] 📱 **Responsives Layout** für Desktop, Tablet und Smartphone.
+- [x] 🧱 **„Load more“ brach nach 351 Helden ab.** Begann eine Seite in einer Lücke von drei
+      fehlenden IDs, kam ein Fehler zurück; Seiten werden jetzt aus der sortierten Liste geschnitten,
+      alle 563 Helden laden.
+- [x] 🎲 **Der Zufallsheld konnte den Fehler-Roboter zeigen.** Der Datensatz hat **168 Lücken** im
+      ID-Bereich `1–731`; der Server wählt jetzt aus den vorhandenen Helden (`/api/superhero/random`).
+- [x] 🔍 **Die Suche zeigte nur den ersten Teiltreffer** (`Thor` → *Lex Lu**thor***). Treffer
+      werden jetzt bewertet, weitere Treffer erscheinen als Liste, und „kein Treffer“ zeigt nicht
+      mehr den Fehler-Roboter.
+- [x] 🗂️ **Die Seitenleiste blieb immer leer**, weil ein Klick auf eine Karte die Seite verließ.
+- [x] 🧪 **Tests** für API, Cache und Datenaufbereitung.
 
 ---
 
