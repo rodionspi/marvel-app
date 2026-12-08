@@ -8,7 +8,7 @@ const centeredImageStyles = {
 const Spinner = () => {
     return (
         <div className="centered-image-container" style={centeredImageStyles}>
-            <img src={Spinner_svg} alt="Spinner"/>
+            <img src={Spinner_svg} alt="Loading..."/>
         </div>
     )
 }
