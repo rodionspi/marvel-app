@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AppHeader from "../appHeader/AppHeader";
 import Spinner from "../spinner/Spinner";
 
@@ -7,10 +7,21 @@ const Page404 = lazy(() => import('../pages/404'));
 const MainPage = lazy(() => import('../pages/MainPage'));
 const SingleCharPage = lazy(() => import('../pages/SingleChar/SingleCharPage'));
 
+// BrowserRouter keeps the scroll position between pages; start each page at the top instead
+const ScrollToTop = () => {
+    const {pathname} = useLocation();
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [pathname]);
+
+    return null;
+}
 
 const App = () => {
     return (
         <Router>
+            <ScrollToTop/>
             <div className="app">
                 <AppHeader/>
                 <main>
